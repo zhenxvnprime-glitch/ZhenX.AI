@@ -30,6 +30,6 @@ exports.handler = async (event) => {
   });
 
   const data = await r.json();
-  const reply = data.choices?.[0]?.message?.content || "DEBUG: " + JSON.stringify(data).slice(0, 300);
+  const reply = "KEY LEN: " + (process.env.OPENROUTER_API_KEY || "").length;
   return { statusCode: 200, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reply }) };
 };
