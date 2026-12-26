@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="ZhenX.AI - Mempermudah dan mendukung karya anak bangsa">
+  <title>ZhenX.AI</title>
+  <style>
+    :root { --bg:#fff; --ink:#000; --soft:#8a8a8a; --line:#ececec; --chip:#f5f5f5; }
+    [data-theme="dark"] { --bg:#0b0b0b; --ink:#f2f2f2; --soft:#8a8a8a; --line:#262626; --chip:#1a1a1a; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { height:100%; }
+    body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); overflow:hidden; }
+    button, select, input { font:inherit; color:inherit; }
+    button { background:none; border:0; cursor:pointer; }
+    select, input[type=text] { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:9px 10px; width:100%; outline:none; font-size:16px; }
+    select:focus, input[type=text]:focus { border-color:var(--ink); }
+
+    .app { height:100dvh; display:flex; flex-direction:column; max-width:720px; margin:0 auto; }
+    .top { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; }
+    .icon { width:36px; height:36px; display:grid; place-items:center; border-radius:50%; font-size:18px; }
+    .icon:hover { background:var(--chip); }
+    .logo { font-weight:700; letter-spacing:-.3px; }
+
+    #chat { flex:1; overflow-y:auto; padding:8px 18px 24px; display:flex; flex-direction:column; gap:14px; }
+    .msg { max-width:80%; line-height:1.55; font-size:.97rem; white-space:pre-wrap; }
+    .bot { align-self:flex-start; }
+    .user { align-self:flex-end; background:var(--chip); padding:9px 14px; border-radius:18px; }
+    .empty { margin:auto; text-align:center; color:var(--soft); }
+
+    .composer { padding:10px 14px 18px; }
+    .bar { display:flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:999px; padding:6px; }
+    .bar input { flex:1; min-width:0; border:0; outline:none; padding:8px 6px; font-size:16px; background:transparent; }
+    .bar input::placeholder { color:var(--soft); }
+    .plus, .mic { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-size:20px; }
+    .plus:hover, .mic:hover { background:var(--chip); }
+    .mic.rec { background:var(--ink); color:var(--bg); }
+    .send { width:38px; height:38px; border-radius:50%; background:var(--ink); color:var(--bg); display:grid; place-items:center; }
+    .send:disabled { opacity:.25; }
+
+    .sheet { position:fixed; inset:0; background:rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s; z-index:4; }
+    .sheet.open { opacity:1; pointer-events:auto; }
+    .menu { position:fixed; left:14px; bottom:76px; background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:6px; width:200px;
+      transform:translateX(-12px); opacity:0; pointer-events:none; transition:transform .25s, opacity .25s; z-index:5; }
+    .menu.open { transform:translateX(0); opacity:1; pointer-events:auto; }
+    .menu button { display:flex; width:100%; gap:12px; align-items:center; padding:11px 12px; border-radius:10px; text-align:left; }
+    .menu button:hover { background:var(--chip); }
+
+    .panel { position:fixed; top:0; bottom:0; width:min(320px,86vw); background:var(--bg); padding:22px 20px; overflow-y:auto;
+      transition:transform .3s ease; z-index:6; }
+    .panel.left { left:0; border-right:1px solid var(--line); transform:translateX(-105%); }
+    .panel.right { right:0; border-left:1px solid var(--line); transform:translateX(105%); }
+    .panel.left.open, .panel.right.open { transform:translateX(0); }
+    .panel h3 { font-size:1rem; margin-bottom:14px; }
+    .panel .sec { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); }
+    .panel .sec h4 { font-size:.85rem; color:var(--soft); font-weight:500; margin-bottom:8px; }
+    .panel label.row { display:flex; justify-content:space-between; align-items:center; margin:8px 0; font-size:.93rem; }
+    .close { float:right; font-size:20px; }
+    .item { display:block; width:100%; text-align:left; padding:10px 0; border-bottom:1px solid var(--line); font-size:.93rem; }
+    .seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+    .seg button { padding:9px 4px; border:1px solid var(--line); border-radius:8px; font-size:.85rem; }
+    .seg button.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+    .btn { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; margin-top:8px; font-size:.9rem; text-align:left; }
+    .btn.danger { color:#d33; }
+    .note { font-size:.8rem; color:var(--soft); line-height:1.5; margin-top:8px; }
+    .policy { display:none; font-size:.82rem; color:var(--soft); line-height:1.6; margin-top:10px; }
+    .policy.show { display:block; }
+    input[type=checkbox] { width:18px; height:18px; accent-color:var(--ink); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <button class="icon" id="btnHistory" aria-label="Riwayat">&#9776;</button>
+    <div class="logo">ZhenX.AI</div>
+    <button class="icon" id="btnSettings" aria-label="Pengaturan">&#9881;</button>
+  </div>
+
+  <div id="chat"><div class="empty" id="empty"></div></div>
+
+  <div class="composer">
+    <div class="bar">
+      <button class="plus" id="btnPlus" aria-label="Tambah">+</button>
+      <input id="input" placeholder="Tanya sesuatu..." autocomplete="off">
+      <button class="mic" id="btnMic" aria-label="Voice note">&#127897;</button>
+      <button class="send" id="btnSend" aria-label="Kirim" disabled>&#8593;</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet"></div>
+<div class="menu" id="menu">
+  <button data-act="fileImage">&#128444; Gambar</button>
+  <button data-act="fileDoc">&#128196; Dokumen</button>
+  <button data-act="fileScan">&#128247; Scan</button>
+</div>
+<input type="file" id="fileImage" accept="image/*" hidden>
+<input type="file" id="fileDoc" accept=".pdf,.doc,.docx,.txt" hidden>
+<input type="file" id="fileScan" accept="image/*" capture="environment" hidden>
+
+<aside class="panel left" id="history">
+  <button class="close" data-close aria-label="Tutup">&times;</button>
+  <h3 id="hTitle">Riwayat</h3>
+  <div id="historyList"></div>
+</aside>
+
+<aside class="panel right" id="settings">
+  <button class="close" data-close aria-label="Tutup">&times;</button>
+  <h3 id="sTitle">Pengaturan</h3>
+
+  <div class="sec">
+    <h4 id="lTheme">Tampilan</h4>
+    <select id="theme">
+      <option value="light">Terang</option>
+      <option value="dark">Gelap</option>
+      <option value="system">Ikuti sistem</option>
+    </select>
+  </div>
+
+  <div class="sec">
+    <h4 id="lName">Nama</h4>
+    <input type="text" id="name" maxlength="30">
+    <p class="note" id="nameHint">Dipakai untuk sapaan saat web dibuka. Disimpan di browser ini.</p>
+  </div>
+
+  <div class="sec">
+    <h4 id="lStyle">Gaya jawaban</h4>
+    <div class="seg" id="styleSeg">
+      <button data-style="simple">Simpel</button>
+      <button data-style="detail">Detail</button>
+      <button data-style="rinci">Rinci</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h4 id="lLang">Bahasa</h4>
+    <select id="lang">
+      <option value="ms">Bahasa Melayu</option>
+      <option value="id">Bahasa Indonesia</option>
+      <option value="en">English</option>
+    </select>
+  </div>
+
+  <div class="sec">
+    <h4 id="lPriv">Privasi &amp; keamanan</h4>
+    <label class="row"><span id="lSave">Simpan riwayat chat</span><input type="checkbox" id="saveHist"></label>
+    <button class="btn" id="btnClearHist">Hapus semua riwayat</button>
+    <button class="btn" id="btnClearName">Hapus nama</button>
+    <button class="btn danger" id="btnClearAll">Hapus semua data di browser ini</button>
+    <button class="btn" id="btnPolicy">Lihat kebijakan privasi</button>
+    <p class="note" id="dataNote"></p>
+    <div class="policy" id="policy"></div>
+  </div>
+</aside>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const K = { theme:"zhenx-theme", lang:"zhenx-lang", name:"zhenx-name", style:"zhenx-style", save:"zhenx-savehist", sessions:"zhenx-sessions" };
+  const chat = $("chat"), input = $("input"), send = $("btnSend");
+  let sessions = JSON.parse(localStorage.getItem(K.sessions) || "[]");
+  let current = [];
+
+  const T = {
+    id: {
+      greet: "Ada yang bisa saya bantu?", hi: n => `Haii ${n}, saya ZhenX.AI. Ada yang bisa saya bantu?`,
+      placeholder: "Tanya sesuatu...", history: "Riwayat", none: "Belum ada percakapan.", settings: "Pengaturan",
+      theme: "Tampilan", themeOpts: ["Terang","Gelap","Ikuti sistem"], name: "Nama", nameHint: "Dipakai untuk sapaan saat web dibuka. Disimpan di browser ini.",
+      style: "Gaya jawaban", styleOpts: ["Simpel","Detail","Rinci"], lang: "Bahasa", priv: "Privasi & keamanan", save: "Simpan riwayat chat",
+      clearHist: "Hapus semua riwayat", clearName: "Hapus nama", clearAll: "Hapus semua data di browser ini", policy: "Lihat kebijakan privasi",
+      dataNote: "Riwayat hanya disimpan di browser ini, bukan di server kami. Pesan yang dikirim ke AI diproses oleh penyedia AI sesuai kebijakan mereka.",
+      policyText: "ZhenX.AI tidak menyimpan riwayat chat di server. Nama dan riwayat hanya ada di browser ini. Saat fitur AI aktif, isi pesan dikirim ke penyedia AI untuk dijawab dan tidak dipakai untuk melatih model oleh kami. Anda bisa menghapus semua data kapan saja lewat menu ini.",
+      demo: "Ini mode demo. Jawaban AI akan aktif setelah dihubungkan.", error: "Maaf, koneksi gagal. Coba lagi sebentar.", micError: "Suara tidak terdengar. Coba lagi ya."
+    },
+    ms: {
+      greet: "Apa yang boleh saya bantu?", hi: n => `Hai ${n}, saya ZhenX.AI. Apa yang boleh saya bantu?`,
+      placeholder: "Tanya sesuatu...", history: "Sejarah", none: "Tiada perbualan lagi.", settings: "Tetapan",
+      theme: "Paparan", themeOpts: ["Cerah","Gelap","Ikut sistem"], name: "Nama", nameHint: "Digunakan untuk sapaan apabila web dibuka. Disimpan dalam pelayar ini.",
+      style: "Gaya jawapan", styleOpts: ["Ringkas","Terperinci","Lengkap"], lang: "Bahasa", priv: "Privasi & keselamatan", save: "Simpan sejarah chat",
+      clearHist: "Padam semua sejarah", clearName: "Padam nama", clearAll: "Padam semua data dalam pelayar ini", policy: "Lihat dasar privasi",
+      dataNote: "Sejarah hanya disimpan dalam pelayar ini, bukan di pelayan kami. Mesej yang dihantar kepada AI diproses oleh penyedia AI mengikut dasar mereka.",
+      policyText: "ZhenX.AI tidak menyimpan sejarah chat di pelayan. Nama dan sejarah hanya ada dalam pelayar ini. Apabila ciri AI aktif, kandungan mesej dihantar kepada penyedia AI untuk dijawab dan tidak digunakan oleh kami untuk melatih model. Anda boleh memadam semua data bila-bila masa melalui menu ini.",
+      demo: "Ini mod demo. Jawapan AI akan aktif selepas disambungkan.", error: "Maaf, sambungan gagal. Cuba lagi sebentar.", micError: "Suara tidak kedengaran. Cuba lagi ya."
+    },
+    en: {
+      greet: "How can I help you?", hi: n => `Hi ${n}, I'm ZhenX.AI. How can I help you?`,
+      placeholder: "Ask something...", history: "History", none: "No conversations yet.", settings: "Settings",
+      theme: "Appearance", themeOpts: ["Light","Dark","System"], name: "Name", nameHint: "Used for the greeting when the site opens. Stored in this browser only.",
+      style: "Answer style", styleOpts: ["Simple","Detailed","Thorough"], lang: "Language", priv: "Privacy & security", save: "Save chat history",
+      clearHist: "Delete all history", clearName: "Delete name", clearAll: "Delete all data in this browser", policy: "View privacy policy",
+      dataNote: "History is stored only in this browser, not on our servers. Messages sent to AI are processed by the AI provider under their policy.",
+      policyText: "ZhenX.AI does not store chat history on our servers. Your name and history stay in this browser. When AI features are active, message content is sent to the AI provider to generate a reply, and we do not use it to train models. You can delete all data at any time from this menu.",
+      demo: "This is demo mode. AI replies will be active once connected.", error: "Sorry, the connection failed. Please try again.", micError: "Couldn't hear you. Please try again."
+    }
+  };
+  let lang = localStorage.getItem(K.lang) || "id";
+  let style = localStorage.getItem(K.style) || "simple";
+  const t = () => T[lang];
+
+  function applyTheme(v) {
+    const dark = v === "dark" || (v === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem(K.theme, v);
+  }
+
+  function applyLang(code) {
+    lang = code; localStorage.setItem(K.lang, code);
+    const x = t();
+    document.documentElement.lang = code;
+    input.placeholder = x.placeholder;
+    $("hTitle").textContent = x.history;
+    $("sTitle").textContent = x.settings;
+    $("lTheme").textContent = x.theme;
+    $("theme").innerHTML = x.themeOpts.map((o, i) => `<option value="${["light","dark","system"][i]}">${o}</option>`).join("");
+    $("theme").value = localStorage.getItem(K.theme) || "light";
+    $("lName").textContent = x.name; $("nameHint").textContent = x.nameHint;
+    $("lStyle").textContent = x.style;
+    document.querySelectorAll("#styleSeg button").forEach((b, i) => { b.textContent = x.styleOpts[i]; });
+    $("lLang").textContent = x.lang; $("lPriv").textContent = x.priv; $("lSave").textContent = x.save;
+    $("btnClearHist").textContent = x.clearHist; $("btnClearName").textContent = x.clearName;
+    $("btnClearAll").textContent = x.clearAll; $("btnPolicy").textContent = x.policy;
+    $("dataNote").textContent = x.dataNote; $("policy").textContent = x.policyText;
+    $("lang").value = code;
+    if (!chat.querySelector(".msg")) greetEmpty();
+    renderHistory();
+  }
+
+  function greetEmpty() {
+    const name = localStorage.getItem(K.name);
+    $("empty").textContent = name ? t().hi(name) : t().greet;
+    $("empty").style.display = "";
+  }
+
+  function setStyle(s) {
+    style = s; localStorage.setItem(K.style, s);
+    document.querySelectorAll("#styleSeg button").forEach(b => b.classList.toggle("on", b.dataset.style === s));
+  }
+
+  function addMsg(text, cls) {
+    $("empty").style.display = "none";
+    const d = document.createElement("div");
+    d.className = "msg " + cls; d.textContent = text;
+    chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+    return d;
+  }
+
+  async function reply(message) {
+    try {
+      const r = await fetch("/.netlify/functions/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, style, lang }),
+      });
+      if (!r.ok) throw new Error();
+      const data = await r.json();
+      return data.reply;
+    } catch {
+      return t().demo;
+    }
+  }
+
+  async function sendMessage(text) {
+    text = text.trim();
+    if (!text) return;
+    addMsg(text, "user");
+    current.push({ q: text });
+    input.value = ""; send.disabled = true;
+    const loading = addMsg("...", "bot");
+    const ans = await reply(text);
+    loading.textContent = ans;
+    current[current.length - 1].a = ans;
+    if (localStorage.getItem(K.save) !== "no") saveSession();
+    send.disabled = !input.value.trim();
+  }
+
+  function saveSession() {
+    const title = (current[0]?.q || "").slice(0, 32) || "Percakapan";
+    const idx = sessions.findIndex(s => s.ref === current);
+    if (idx === -1) sessions.unshift({ title, ref: current });
+    else sessions[idx].title = title;
+    localStorage.setItem(K.sessions, JSON.stringify(sessions));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const list = $("historyList");
+    list.innerHTML = "";
+    if (!sessions.length) { list.innerHTML = `<p class="note">${t().none}</p>`; return; }
+    sessions.forEach(s => {
+      const b = document.createElement("button");
+      b.className = "item"; b.textContent = s.title;
+      b.onclick = () => { openPanel("", false); loadSession(s.ref); };
+      list.appendChild(b);
+    });
+  }
+
+  function loadSession(ref) {
+    chat.innerHTML = ""; current = ref;
+    ref.forEach(m => { addMsg(m.q, "user"); if (m.a) addMsg(m.a, "bot"); });
+  }
+
+  input.addEventListener("input", () => { send.disabled = !input.value.trim(); });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && input.value.trim()) sendMessage(input.value); });
+  send.addEventListener("click", () => sendMessage(input.value));
+
+  const menu = $("menu"), sheet = $("sheet");
+  function toggleMenu(open) { menu.classList.toggle("open", open); sheet.classList.toggle("open", open); }
+  $("btnPlus").onclick = () => toggleMenu(!menu.classList.contains("open"));
+  menu.addEventListener("click", (e) => {
+    const id = e.target.closest("button")?.dataset.act;
+    if (!id) return;
+    toggleMenu(false);
+    $(id).click();
+  });
+  ["fileImage","fileDoc","fileScan"].forEach(id => $(id).addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (f) sendMessage(`[${f.name}]`);
+    e.target.value = "";
+  }));
+
+  /* Voice note: rekam suara lalu ubah jadi teks di kotak input */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btnMic = $("btnMic");
+  let recognizer = null, finalText = "", listening = false;
+
+  if (!SR) {
+    btnMic.style.display = "none"; // browser tidak mendukung
+  } else {
+    recognizer = new SR();
+    recognizer.continuous = true; // terus mendengar sampai tombol ditekan lagi
+    recognizer.interimResults = true;
+    recognizer.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      input.value = (finalText + interim).trim();
+      send.disabled = !input.value;
+    };
+    recognizer.onend = () => {
+      listening = false;
+      btnMic.classList.remove("rec");
+      if (input.value.trim()) sendMessage(input.value); // kirim setelah tombol ditekan lagi
+    };
+    recognizer.onerror = (e) => {
+      listening = false;
+      btnMic.classList.remove("rec");
+      if (e.error !== "no-speech" && e.error !== "aborted") addMsg(t().micError, "bot");
+    };
+  }
+
+  btnMic.onclick = () => {
+    if (!recognizer) return;
+    if (listening) { recognizer.stop(); return; } // tekan lagi untuk selesai dan kirim
+    finalText = "";
+    input.value = "";
+    recognizer.lang = { ms: "ms-MY", id: "id-ID", en: "en-US" }[lang] || "id-ID";
+    try {
+      recognizer.start();
+      listening = true;
+      btnMic.classList.add("rec");
+    } catch (err) { /* sudah berjalan, abaikan */ }
+  };
+
+  function openPanel(name, open = true) {
+    ["history","settings"].forEach(p => $(p).classList.toggle("open", open && p === name));
+    sheet.classList.toggle("open", open);
+  }
+  $("btnHistory").onclick = () => openPanel("history");
+  $("btnSettings").onclick = () => openPanel("settings");
+  document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => openPanel("", false));
+  sheet.addEventListener("click", () => { openPanel("", false); toggleMenu(false); });
+
+  $("theme").addEventListener("change", e => applyTheme(e.target.value));
+  $("name").addEventListener("input", e => {
+    const v = e.target.value.trim();
+    v ? localStorage.setItem(K.name, v) : localStorage.removeItem(K.name);
+    if (!chat.querySelector(".msg")) greetEmpty();
+  });
+  $("name").value = localStorage.getItem(K.name) || "";
+  document.querySelectorAll("#styleSeg button").forEach(b => b.onclick = () => setStyle(b.dataset.style));
+  $("lang").addEventListener("change", e => applyLang(e.target.value));
+
+  $("saveHist").checked = localStorage.getItem(K.save) !== "no";
+  $("saveHist").addEventListener("change", e => {
+    localStorage.setItem(K.save, e.target.checked ? "yes" : "no");
+  });
+  $("btnClearHist").onclick = () => {
+    sessions = []; localStorage.removeItem(K.sessions); renderHistory();
+  };
+  $("btnClearName").onclick = () => {
+    localStorage.removeItem(K.name); $("name").value = ""; if (!chat.querySelector(".msg")) greetEmpty();
+  };
+  $("btnClearAll").onclick = () => {
+    if (!confirm(t().clearAll + "?")) return;
+    [K.sessions, K.name, K.save].forEach(k => localStorage.removeItem(k));
+    sessions = []; current = []; chat.innerHTML = '<div class="empty" id="empty"></div>';
+    $("name").value = ""; $("saveHist").checked = true; renderHistory(); greetEmpty();
+  };
+  $("btnPolicy").onclick = () => $("policy").classList.toggle("show");
+
+  applyTheme(localStorage.getItem(K.theme) || "light");
+  setStyle(style);
+  applyLang(lang);
+  greetEmpty();
+  renderHistory();
+</script>
+</body>
+</html>
