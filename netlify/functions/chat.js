@@ -21,7 +21,7 @@ exports.handler = async (event) => {
     },
     body: JSON.stringify({
       model: process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
-      max_tokens: 800,
+      max_tokens: 4000,
       messages: [
         { role: "system", content: `Kamu adalah ZhenX.AI. Jawab dalam ${langName}. ${styleText}` },
         { role: "user", content: message },
